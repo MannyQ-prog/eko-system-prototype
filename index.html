@@ -1,0 +1,873 @@
+<title>eKo System — Private Concierge (Prototype)</title>
+
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #121214;
+    --surface2: #17171a;
+    --fg: #ece9e2;
+    --muted: #8b887f;
+    --faint: #5a5852;
+    --border: #232327;
+    --accent: #c6a15b;
+    --accent-strong: #d8b878;
+    --accent-fg: #0a0a0b;
+    --success: #6f9b6e;
+    --danger: #b5605f;
+    --serif: Georgia, 'Times New Roman', 'Iowan Old Style', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --r: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .frame {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    position: relative;
+    background:
+      radial-gradient(120% 60% at 50% -8%, rgba(198,161,91,0.07), transparent 60%),
+      var(--bg);
+  }
+  @media (min-width: 520px) {
+    .frame {
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      box-shadow: 0 0 120px rgba(0,0,0,0.6);
+    }
+  }
+
+  main { display: block; }
+  .pad { padding: 22px 20px 104px; }
+
+  /* ---- app header ---- */
+  header.appbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(10,10,11,0.85);
+    backdrop-filter: blur(12px);
+  }
+  .brand {
+    font-family: var(--serif);
+    letter-spacing: 0.14em;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 999px; background: var(--accent);
+    box-shadow: 0 0 12px 2px rgba(198,161,91,0.5);
+  }
+
+  /* ---- perspective toggle ---- */
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    background: var(--surface);
+    font-size: 11px;
+  }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 5px 11px; border-radius: 999px; cursor: pointer; font: inherit;
+    letter-spacing: .04em;
+  }
+  .seg button.on { background: var(--accent); color: var(--accent-fg); }
+
+  /* ---- typography ---- */
+  h1, h2, h3 { font-family: var(--serif); font-weight: 500; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+  .display { font-size: 30px; line-height: 1.08; }
+  .eyebrow {
+    text-transform: uppercase; letter-spacing: 0.34em; font-size: 11px; color: var(--accent);
+    margin: 0 0 14px;
+  }
+  .muted { color: var(--muted); }
+  .faint { color: var(--faint); }
+  p { line-height: 1.55; }
+  a { color: var(--accent); }
+
+  /* ---- cards ---- */
+  .card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .card.tap { cursor: pointer; transition: border-color .2s, background .2s; }
+  .card.tap:active { background: var(--surface2); }
+  .card.tap:hover { border-color: rgba(198,161,91,0.4); }
+  .accentcard {
+    border: 1px solid rgba(198,161,91,0.28);
+    background: linear-gradient(to bottom, rgba(198,161,91,0.07), transparent);
+    border-radius: 14px; padding: 18px;
+  }
+
+  /* ---- buttons ---- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font: inherit; font-weight: 500; letter-spacing: .02em; cursor: pointer;
+    border-radius: var(--r); border: 1px solid transparent; padding: 12px 18px;
+    transition: background .2s, border-color .2s, opacity .2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-fg); }
+  .btn-primary:hover { background: var(--accent-strong); }
+  .btn-outline { background: transparent; border-color: var(--border); color: var(--fg); }
+  .btn-outline:hover { background: var(--surface2); }
+  .btn-secondary { background: var(--surface2); border-color: var(--border); color: var(--fg); }
+  .btn-block { width: 100%; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn:focus-visible { outline: 2px solid rgba(198,161,91,0.6); outline-offset: 2px; }
+
+  /* ---- fields ---- */
+  label.lab { display:block; font-size: 12px; color: var(--muted); margin: 0 0 6px; letter-spacing:.02em; }
+  .field, select.field, textarea.field {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--fg); border-radius: var(--r); padding: 11px 12px; font: inherit;
+    outline: none; transition: border-color .15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  .field:focus, textarea.field:focus, select.field:focus { border-color: rgba(198,161,91,0.6); }
+  textarea.field { min-height: 96px; resize: vertical; line-height: 1.5; }
+  .hint { font-size: 12px; color: var(--faint); margin: 6px 0 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* ---- status pill ---- */
+  .pill {
+    display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px;
+    font-size: 10px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  .pill.quoted, .pill.deposit_paid, .pill.in_progress { color: var(--accent-strong); border-color: rgba(198,161,91,0.35); background: rgba(198,161,91,0.1); }
+  .pill.submitted { color: var(--fg); background: var(--surface2); }
+  .pill.confirmed, .pill.completed { color: var(--success); border-color: rgba(111,155,110,0.35); background: rgba(111,155,110,0.1); }
+  .pill.cancelled { color: var(--danger); border-color: rgba(181,96,95,0.35); background: rgba(181,96,95,0.1); }
+
+  .row { display:flex; align-items:center; justify-content: space-between; }
+  .meta { display:flex; flex-wrap:wrap; gap: 4px 16px; color: var(--muted); font-size: 13px; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .divider { height: 1px; background: var(--border); border: 0; margin: 0; }
+
+  /* ---- timeline ---- */
+  .tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+  .tl li { display: flex; gap: 12px; position: relative; }
+  .tl li:not(:last-child)::before {
+    content: ''; position: absolute; left: 11px; top: 24px; height: calc(100% + 4px);
+    width: 1px; background: var(--border);
+  }
+  .tl li.done:not(:last-child)::before { background: rgba(198,161,91,0.4); }
+  .node {
+    width: 24px; height: 24px; border-radius: 999px; border: 1px solid var(--border);
+    display:grid; place-items:center; background: var(--surface); flex: none; z-index: 1;
+    color: var(--faint); font-size: 13px;
+  }
+  .node.done { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .node.cur { border-color: var(--accent); color: var(--accent); background: rgba(198,161,91,0.14); }
+
+  /* ---- messages ---- */
+  .thread { display:flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 86%; border-radius: 16px; padding: 10px 13px; font-size: 14px; line-height: 1.5; }
+  .msg.them { align-self: flex-start; border-bottom-left-radius: 5px; border: 1px solid var(--border); background: var(--surface); }
+  .msg.me { align-self: flex-end; border-bottom-right-radius: 5px; background: rgba(198,161,91,0.15); }
+  .msg .who { font-size: 11px; color: var(--accent); margin: 0 0 4px; font-weight: 600; }
+  .msg.me .who { color: var(--faint); }
+  .stamp { font-size: 10px; color: var(--faint); margin: 3px 2px 0; }
+
+  /* ---- bottom tab bar ---- */
+  nav.tabs {
+    position: fixed; left: 50%; bottom: 0; transform: translateX(-50%);
+    width: 100%; max-width: 480px; z-index: 30;
+    display: flex; border-top: 1px solid var(--border);
+    background: rgba(10,10,11,0.92);
+    backdrop-filter: blur(14px);
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav.tabs a {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    text-decoration: none; color: var(--faint); font-size: 10px; padding: 4px 0; cursor: pointer;
+  }
+  nav.tabs a.on { color: var(--fg); }
+  .tabicon { width: 32px; height: 32px; border-radius: 999px; display:grid; place-items:center; color: var(--muted); }
+  nav.tabs a.on .tabicon { background: var(--surface2); color: var(--accent); }
+  .tabicon.plus { background: var(--accent); color: var(--accent-fg); }
+  svg { display: block; }
+
+  /* ---- misc ---- */
+  .stack > * + * { margin-top: 22px; }
+  .stack-sm > * + * { margin-top: 12px; }
+  .bar { height: 8px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
+  .bar > i { display:block; height:100%; background: var(--accent); border-radius: 999px; }
+  .back { background:none; border:0; color: var(--muted); font: inherit; cursor:pointer; padding:0; display:inline-flex; gap:6px; align-items:center; }
+  .back:hover { color: var(--fg); }
+  .toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(10px);
+    background: var(--surface2); border: 1px solid var(--border); color: var(--fg);
+    padding: 10px 16px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s; z-index: 60; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .fade { animation: fade .45s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .fade { animation: none; } .toast { transition: opacity .01s; } }
+
+  .noteinfo {
+    display: block; border: 1px solid var(--border); background: var(--surface);
+    border-radius: var(--r); padding: 11px; font-size: 12px; line-height: 1.55; color: var(--muted);
+  }
+  .banner {
+    background: rgba(198,161,91,0.08); border:1px solid rgba(198,161,91,0.25);
+    border-radius: 10px; padding: 8px 12px; font-size: 12px; color: var(--muted); text-align:center;
+  }
+</style>
+
+<div class="frame" id="frame">
+  <div id="app"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================= pricing engine
+  // Ported verbatim from the app's lib/pricing.ts so the estimate is REAL, not faked.
+  const RULES = {
+    version: '2026-07-04.1',
+    difficulty: { standard: 0, elevated: 0.34, hard: 0.67, extreme: 1 },
+    difficultyMultiplier: { min: 1, max: 3 },
+    urgency: {
+      within48hHours: 48, within7dDays: 7,
+      score: { within48h: 1, within7d: 0.5, beyond: 0 },
+      surcharge: { within48h: 150, within7d: 60, beyond: 0 },
+    },
+    weekend: { days: ['Thu', 'Fri', 'Sat'], premium: 50, intensityScore: 1 },
+    intensityWeights: { difficulty: 0.6, urgency: 0.3, weekend: 0.1 },
+    partyStep: { size: 4, fee: 25 },
+    dining: { base: 75, min: 50, max: 500 },
+    nightlife: { minSpend: { minPct: 0.1, maxPct: 0.2 }, noMinSpend: { base: 100, min: 100, max: 500 } },
+    itinerary: { deposit: 500, creditPolicy: 'Your itinerary deposit is non-refundable. It is credited in full toward your booking when you book through us, and is forfeited if you book elsewhere or cancel.' },
+    deposit: { defaultPct: 0.5 },
+  };
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi);
+  const cents = (d) => Math.round(d * 100);
+
+  function inferPath(cat) {
+    if (cat === 'dining') return 'dining';
+    if (cat === 'entertainment') return 'nightlife';
+    if (cat === 'travel') return 'itinerary';
+    return 'fixed';
+  }
+  function urgencyBand(now, exp) {
+    if (!exp) return 'beyond';
+    const h = (exp.getTime() - now.getTime()) / 3600000;
+    if (h <= RULES.urgency.within48hHours) return 'within48h';
+    if (h <= RULES.urgency.within7dDays * 24) return 'within7d';
+    return 'beyond';
+  }
+  function computePrice(input) {
+    const now = input.now || new Date();
+    const party = Math.max(1, input.partySize || 1);
+    const diff = input.difficulty || 'standard';
+    const path = input.path || inferPath(input.category);
+    const dow = input.experienceDate ? DAYS[input.experienceDate.getDay()] : null;
+    const weekend = dow ? RULES.weekend.days.includes(dow) : false;
+    const band = urgencyBand(now, input.experienceDate);
+    const dScore = RULES.difficulty[diff];
+    const dMult = RULES.difficultyMultiplier.min + (RULES.difficultyMultiplier.max - RULES.difficultyMultiplier.min) * dScore;
+    const w = RULES.intensityWeights;
+    const intensity = clamp(w.difficulty * dScore + w.urgency * RULES.urgency.score[band] + w.weekend * (weekend ? RULES.weekend.intensityScore : 0), 0, 1);
+    const partyDollars = (() => {
+      const extra = Math.max(0, party - RULES.partyStep.size);
+      return Math.ceil(extra / RULES.partyStep.size) * RULES.partyStep.fee;
+    })();
+    const urgDollars = RULES.urgency.surcharge[band];
+    const wknDollars = weekend ? RULES.weekend.premium : 0;
+
+    if (path === 'itinerary') {
+      const dep = cents(RULES.itinerary.deposit);
+      return { concierge_fee: dep, deposit_amount: dep, balance_due: 0, credit_policy: RULES.itinerary.creditPolicy, branch: 'itinerary_deposit', minSpendPct: null, ruleVersion: RULES.version };
+    }
+    if (path === 'nightlife' && input.minSpend != null) {
+      const pct = RULES.nightlife.minSpend.minPct + (RULES.nightlife.minSpend.maxPct - RULES.nightlife.minSpend.minPct) * intensity;
+      const fee = Math.round(input.minSpend * pct);
+      const dep = Math.round(fee * RULES.deposit.defaultPct);
+      return { concierge_fee: fee, deposit_amount: dep, balance_due: fee - dep, branch: 'nightlife_min_spend_pct', minSpendPct: pct, ruleVersion: RULES.version };
+    }
+    const cfg = path === 'dining' ? RULES.dining : RULES.nightlife.noMinSpend;
+    let sub = cfg.base * dMult + urgDollars + partyDollars + wknDollars;
+    const fee = clamp(cents(sub), cents(cfg.min), cents(cfg.max));
+    const dep = Math.round(fee * RULES.deposit.defaultPct);
+    const branch = path === 'dining' ? 'dining_fixed' : path === 'nightlife' ? 'nightlife_no_min_fixed' : 'generic_fixed';
+    return { concierge_fee: fee, deposit_amount: dep, balance_due: fee - dep, branch, minSpendPct: null, ruleVersion: RULES.version };
+  }
+  function estimateRange(input) {
+    const lo = computePrice(Object.assign({}, input, { difficulty: 'standard' })).concierge_fee;
+    const hi = computePrice(Object.assign({}, input, { difficulty: 'extreme' })).concierge_fee;
+    return { low: Math.min(lo, hi), high: Math.max(lo, hi) };
+  }
+
+  // ============================================================= helpers
+  const money = (c, dec) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }).format(c / 100);
+  const moneyRange = (lo, hi) => lo === hi ? money(lo) : money(lo) + '–' + money(hi);
+  const fdate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+  const ftime = (d) => d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
+  const tcase = (s) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const CITYMAP = { NYC: 'New York', LA: 'Los Angeles', DC: 'Washington, D.C.', SaoPaulo: 'São Paulo', SantoDomingo: 'Santo Domingo', TelAviv: 'Tel Aviv', Capetown: 'Cape Town', Bombay: 'Mumbai' };
+  const pcity = (c) => CITYMAP[c] || c;
+  const esc = (s) => (s == null ? '' : String(s)).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  const uid = () => 'x' + Math.random().toString(36).slice(2, 8);
+
+  const CITIES = ['NYC','Miami','Chicago','LA','DC','London','Paris','Rio','Stockholm','Istanbul','Barcelona','Mykonos','Cairo','Accra','Capetown','Reykjavik','SaoPaulo','Cartagena','Bombay','Dubai','TelAviv','Nairobi','SantoDomingo','Toronto'];
+  const DIFFS = ['standard', 'elevated', 'hard', 'extreme'];
+
+  const SERVICES = [
+    { slug:'vip-show-access', name:'VIP show & event access', category:'entertainment', group:'Entertainment', blurb:'Sold-out concerts, premieres, award shows — access when there is none.', path:'nightlife' },
+    { slug:'nightlife-tables', name:'Nightlife & table service', category:'entertainment', group:'Entertainment', blurb:'Prime tables and bottle service at the rooms that don’t take walk-ins.', path:'nightlife' },
+    { slug:'premium-seating', name:'Box & front-row seating', category:'sporting', group:'Sporting', blurb:'Courtside, box, and front-row seats for sport and live performance.', path:'fixed' },
+    { slug:'private-dining', name:'Private dining & chef hire', category:'dining', group:'Dining', blurb:'Impossible reservations, private rooms, and private-chef experiences at home.', path:'dining' },
+    { slug:'ground-transport', name:'Black car & chauffeur', category:'transportation', group:'Transportation', blurb:'Vetted chauffeurs and executive vehicles, on call in every coverage city.', path:'fixed' },
+    { slug:'air-sea-charter', name:'Jet, helicopter & yacht', category:'transportation', group:'Transportation', blurb:'Private aviation and yacht charter, arranged end to end.', path:'itinerary' },
+    { slug:'real-estate', name:'Real estate & residences', category:'real_estate', group:'Real estate', blurb:'Short-term luxury lets and discreet buy-side introductions.', path:'fixed' },
+    { slug:'private-nursing', name:'Private nursing & wellness', category:'nursing', group:'Nursing', blurb:'Discreet, credentialed private nursing and in-residence wellness.', path:'fixed' },
+    { slug:'household', name:'Housekeeping, movers & handyman', category:'housekeeping', group:'Household', blurb:'Trusted household staff, white-glove moves, and on-demand home fixes.', path:'fixed' },
+    { slug:'finance-advisory', name:'Finance & advisory', category:'finance', group:'Finance', blurb:'Introductions to vetted advisory, wealth, and tax partners.', path:'fixed' },
+    { slug:'personal-shopping', name:'Personal shopping & styling', category:'shopping', group:'Shopping', blurb:'Personal shopping, styling, and access to limited and archival pieces.', path:'fixed' },
+    { slug:'travel-itineraries', name:'Hotels, villas & itineraries', category:'travel', group:'Travel', blurb:'Bespoke itineraries, suite upgrades, and private villa stays worldwide.', path:'itinerary' },
+  ];
+  const svc = (slug) => SERVICES.find((s) => s.slug === slug);
+
+  const PLANS = [
+    { key:'personal_nyc', name:'Personal', scope:'New York', yr:600000, mo:80000, coverage:'nyc' },
+    { key:'personal_universal', name:'Personal', scope:'Universal', yr:1200000, mo:150000, coverage:'universal', featured:true },
+    { key:'corporate_nyc', name:'Corporate', scope:'New York', yr:3000000, mo:250000, coverage:'nyc' },
+    { key:'corporate_universal', name:'Corporate', scope:'Universal', yr:5000000, mo:500000, coverage:'universal' },
+  ];
+
+  // ============================================================= seed data
+  function seed() {
+    const now = new Date();
+    const ago = (n) => new Date(now.getTime() - n * 86400000);
+    const ahead = (n) => new Date(now.getTime() + n * 86400000);
+    return {
+      profile: { name: 'Alexandra Chen', tier: 'Black', homeCity: 'NYC' },
+      membership: { plan: 'Personal · Universal (Yearly)', coverage: 'universal', billing: 1200000, interval: 'yearly', cap: 6, used: 2, renews: ahead(325) },
+      requests: [
+        {
+          id: 'req-1001', category: 'dining', city: 'NYC', serviceSlug: 'private-dining', serviceType: 'Private dining & chef hire',
+          requestType: 'subscription', partySize: 6, experienceDate: ahead(9), difficulty: 'hard', minSpend: null,
+          status: 'quoted', notes: 'Anniversary dinner. Chef’s counter or a private room at a two-star. Vegetarian for two of six. Discretion appreciated.',
+          internalNotes: 'Black tier — prioritize. Trying Atomix private room + backup L’Atelier.', depositPaid: false, balancePaid: false, createdAt: ago(2),
+          statusHistory: [{ status: 'submitted', at: ago(2) }, { status: 'quoted', at: ago(1) }],
+          quote: { conciergeFee: 22500, depositAmount: 11250, balanceDue: 11250, status: 'sent', expiresAt: ahead(3), branch: 'dining_fixed' },
+          messages: [{ sender: 'staff', author: 'Julien Moreau', body: 'Delighted to help with the anniversary. I have two exceptional private rooms in mind — sending a quote now. The concierge fee below is separate from the restaurant’s own charge, which you’ll settle directly with the venue.', at: ago(1) }],
+        },
+        {
+          id: 'req-1002', category: 'entertainment', city: 'Miami', serviceSlug: 'nightlife-tables', serviceType: 'Nightlife & table service',
+          requestType: 'subscription', partySize: 8, experienceDate: ahead(2), difficulty: 'elevated', minSpend: 500000,
+          status: 'in_progress', notes: 'Group of 8, Saturday. Prime table, prefer a room with a DJ. Budget is flexible.',
+          internalNotes: 'Venue min spend $5k. Working LIV + E11EVEN.', depositPaid: true, balancePaid: false, createdAt: ago(4),
+          statusHistory: [{ status: 'submitted', at: ago(4) }, { status: 'quoted', at: ago(3) }, { status: 'deposit_paid', at: ago(3) }, { status: 'in_progress', at: ago(2) }],
+          quote: { conciergeFee: 65000, depositAmount: 32500, balanceDue: 32500, status: 'accepted', expiresAt: ago(1), branch: 'nightlife_min_spend_pct' },
+          messages: [{ sender: 'staff', author: 'Julien Moreau', body: 'Deposit received — thank you. Confirming your table now, will have the venue name and arrival details to you shortly.', at: ago(2) }],
+        },
+        {
+          id: 'req-1000', category: 'travel', city: 'Mykonos', serviceSlug: 'travel-itineraries', serviceType: 'Hotels, villas & itineraries',
+          requestType: 'subscription', partySize: 4, experienceDate: ago(20), difficulty: 'standard', minSpend: null,
+          status: 'completed', notes: 'Long weekend, villa with staff and a chef. Sunset dinner one night.',
+          internalNotes: 'Delivered — client thrilled. Vendor: Cavo Tagoo villas.', depositPaid: true, balancePaid: true, createdAt: ago(35),
+          statusHistory: [{ status: 'submitted', at: ago(35) }, { status: 'quoted', at: ago(34) }, { status: 'deposit_paid', at: ago(34) }, { status: 'in_progress', at: ago(33) }, { status: 'confirmed', at: ago(30) }, { status: 'completed', at: ago(19) }],
+          quote: { conciergeFee: 50000, depositAmount: 50000, balanceDue: 0, status: 'accepted', expiresAt: ago(30), branch: 'itinerary_deposit', creditPolicy: 'Your itinerary deposit is credited in full toward your booking when you book through us.' },
+          messages: [],
+        },
+      ],
+    };
+  }
+
+  // ============================================================= state
+  const state = { route: { name: 'landing' }, perspective: 'member', data: seed(), form: {} };
+  const remaining = () => Math.max(0, state.data.membership.cap - state.data.membership.used);
+  const ACTIVE = ['submitted', 'quoted', 'deposit_paid', 'in_progress', 'confirmed'];
+  const FLOW = ['submitted', 'quoted', 'deposit_paid', 'in_progress', 'confirmed', 'completed'];
+
+  function go(name, arg) {
+    const route = { name };
+    if (typeof arg === 'string') route.id = arg;
+    else if (arg) Object.assign(route, arg);
+    state.route = route;
+    mount();
+    if (window.scrollTo) window.scrollTo(0, 0);
+  }
+  function toast(msg) { const t = document.getElementById('toast'); t.innerHTML = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2200); }
+
+  // ============================================================= icons
+  const ic = {
+    home: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+    sparkle: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>',
+    plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    card: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>',
+    arrow: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    up: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>',
+    back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    pin: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+    cal: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>',
+    ppl: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/></svg>',
+    send: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></svg>',
+  };
+  const metaRow = (r) => `<div class="meta"><span>${ic.pin} ${pcity(r.city)}</span><span>${ic.cal} ${fdate(r.experienceDate)}</span><span>${ic.ppl} ${r.partySize}</span></div>`;
+
+  // ============================================================= header / chrome
+  function appbar() {
+    const onMember = state.perspective === 'member';
+    return `<header class="appbar">
+      <div class="brand" onclick="APP.go('${onMember ? 'home' : 'staff'}')"><span class="dot"></span>eKo</div>
+      <div class="seg">
+        <button class="${onMember ? 'on' : ''}" onclick="APP.setPersp('member')">Member</button>
+        <button class="${!onMember ? 'on' : ''}" onclick="APP.setPersp('staff')">Staff</button>
+      </div>
+    </header>`;
+  }
+  function tabbar() {
+    const r = state.route.name;
+    const tab = (name, label, icon, cls) => {
+      const on = (name === 'home' && r === 'home') || (name === 'services' && r === 'services') || (name === 'new' && r === 'new') || (name === 'membership' && r === 'membership');
+      return `<a class="${on ? 'on' : ''}" onclick="APP.go('${name}')"><span class="tabicon ${cls || ''}">${icon}</span>${label}</a>`;
+    };
+    return `<nav class="tabs">
+      ${tab('home', 'Home', ic.home)}
+      ${tab('services', 'Services', ic.sparkle)}
+      ${tab('new', 'Request', ic.plus, 'plus')}
+      ${tab('membership', 'Plan', ic.card)}
+    </nav>`;
+  }
+
+  // ============================================================= screens: MEMBER
+  function screenLanding() {
+    const steps = [
+      ['Make one request', 'Tell us what you want in a sentence — a table that doesn’t exist, a weekend that needs to be perfect.'],
+      ['A real person takes it', 'A dedicated concierge picks it up, quotes a transparent fee, and goes to work with our partners.'],
+      ['It simply happens', 'You approve, we arrange, you enjoy. One thread, no chasing.'],
+    ];
+    const planCard = (p) => `
+      <div class="${p.featured ? 'accentcard' : 'card'}" style="padding:16px">
+        <div class="row"><span style="font-family:var(--serif);font-size:17px">${p.name}</span>${p.featured ? '<span class="eyebrow" style="margin:0;font-size:9px">Most popular</span>' : ''}</div>
+        <div class="faint" style="text-transform:uppercase;letter-spacing:.2em;font-size:10px;margin-top:2px">${p.scope}</div>
+        <div style="margin:14px 0 10px"><span style="font-family:var(--serif);font-size:26px" class="tnum">${money(p.yr)}</span><span class="muted">/yr</span></div>
+        <div class="muted" style="font-size:13px;line-height:1.9">6 requests / period<br>${p.coverage === 'universal' ? 'Every coverage city' : 'New York coverage'}<br>12-month term</div>
+        <button class="btn ${p.featured ? 'btn-primary' : 'btn-outline'} btn-block" style="margin-top:14px" onclick="APP.go('home')">Become a member</button>
+      </div>`;
+    return `<main class="fade"><div class="pad stack">
+      <div>
+        <p class="eyebrow">Private concierge</p>
+        <h1 class="display" style="font-size:40px">One request.<br><span class="muted">Anything.</span></h1>
+        <p class="muted" style="margin-top:16px;max-width:34ch">eKo System is a private lifestyle-management membership. You make a single request — a real person makes the impossible happen.</p>
+        <button class="btn btn-primary" style="margin-top:20px" onclick="APP.go('home')">Enter the members’ app ${ic.arrow}</button>
+      </div>
+      <hr class="divider">
+      <div class="stack-sm">${steps.map((s, i) => `<div class="card"><span class="faint" style="font-family:var(--serif)">0${i + 1}</span><h3 style="font-size:18px;margin-top:6px">${s[0]}</h3><p class="muted" style="margin:6px 0 0;font-size:14px">${s[1]}</p></div>`).join('')}</div>
+      <div>
+        <p class="eyebrow" style="text-align:center">Membership</p>
+        <h2 style="font-size:24px;text-align:center;margin-bottom:6px">Choose your access</h2>
+        <p class="muted" style="text-align:center;font-size:13px;margin:0 0 18px">Every plan includes six requests each period. The concierge fee is always separate from the cost of the experience.</p>
+        <div class="stack-sm">${PLANS.map(planCard).join('')}</div>
+      </div>
+      <p class="faint" style="text-align:center;font-size:11px;letter-spacing:.06em;margin-top:6px">© eKo System Inc</p>
+    </div></main>`;
+  }
+
+  function requestCard(r) {
+    return `<div class="card tap" onclick="APP.go('request','${r.id}')">
+      <div class="row" style="align-items:flex-start">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px"><span class="pill ${r.status}">${tcase(r.status)}</span><span class="faint" style="font-size:11px">#${r.id.replace('req-', '')}</span></div>
+          <h3 style="font-size:18px;margin:10px 0 8px">${r.serviceType}</h3>
+          ${metaRow(r)}
+        </div>
+        <span class="faint">${ic.up}</span>
+      </div>
+      ${r.quote ? `<hr class="divider" style="margin:14px 0 10px"><div class="row" style="font-size:13px"><span class="faint">Concierge fee</span><span class="tnum">${money(r.quote.conciergeFee)}</span></div>` : ''}
+    </div>`;
+  }
+  function screenHome() {
+    const d = state.data;
+    const hour = new Date().getHours();
+    const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const active = d.requests.filter((r) => ACTIVE.includes(r.status));
+    const past = d.requests.filter((r) => !ACTIVE.includes(r.status));
+    return `${appbar()}<main class="fade"><div class="pad stack">
+      <div class="accentcard" style="padding:24px">
+        <p class="muted" style="margin:0;font-size:14px">${greet}, <span style="color:var(--fg)">${d.profile.name.split(' ')[0]}</span>.</p>
+        <h1 class="display" style="margin-top:10px">What can we arrange for you?</h1>
+        <button class="btn btn-primary" style="margin-top:18px" onclick="APP.go('new')">${ic.plus} Make a request</button>
+        <p class="muted" style="font-size:13px;margin:14px 0 0"><span style="color:var(--fg)">${remaining()}</span> of ${d.membership.cap} requests remaining this period</p>
+      </div>
+      <div>
+        <div class="row" style="margin-bottom:14px"><h2 style="font-size:19px">Active requests</h2><span class="faint" style="font-size:13px">${active.length} open</span></div>
+        <div class="stack-sm">${active.length ? active.map(requestCard).join('') : '<div class="card muted" style="text-align:center">Nothing open right now.</div>'}</div>
+      </div>
+      ${past.length ? `<div><h2 style="font-size:19px;margin-bottom:14px">Past requests</h2><div class="stack-sm">${past.map(requestCard).join('')}</div></div>` : ''}
+    </div></main>${tabbar()}`;
+  }
+
+  function screenServices() {
+    const groups = [];
+    SERVICES.forEach((s) => { let g = groups.find((x) => x.name === s.group); if (!g) { g = { name: s.group, items: [] }; groups.push(g); } g.items.push(s); });
+    return `${appbar()}<main class="fade"><div class="pad stack">
+      <div><p class="eyebrow">The menu</p><h1 class="display">Everything, arranged.</h1><p class="muted" style="margin-top:10px;font-size:14px">A starting point, not a limit. If you don’t see it here, ask anyway.</p></div>
+      ${groups.map((g) => `<div><h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.2em;color:var(--faint);margin-bottom:12px">${g.name}</h2><div class="stack-sm">${g.items.map((s) => `<div class="card tap" onclick="APP.go('new',{service:'${s.slug}'})"><div class="row" style="align-items:flex-start;gap:12px"><div><h3 style="font-size:16px">${s.name}</h3><p class="muted" style="font-size:13px;margin:6px 0 0">${s.blurb}</p></div><span class="faint">${ic.up}</span></div></div>`).join('')}</div></div>`).join('')}
+    </div></main>${tabbar()}`;
+  }
+
+  function screenMembership() {
+    const m = state.data.membership;
+    const pct = Math.round((m.used / m.cap) * 100);
+    return `${appbar()}<main class="fade"><div class="pad stack">
+      <div><p class="eyebrow">Membership</p><h1 class="display">${m.plan}</h1></div>
+      <div class="card">
+        <div class="row"><h3 style="font-size:16px">Requests this period</h3><span class="faint" style="font-size:12px">Renews ${fdate(m.renews)}</span></div>
+        <div style="font-family:var(--serif);font-size:34px;margin:12px 0 10px" class="tnum">${remaining()}<span class="muted" style="font-size:16px"> / ${m.cap} left</span></div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <p class="faint" style="font-size:12px;margin:8px 0 0">${m.used} used so far this period.</p>
+      </div>
+      <div class="grid2">
+        <div class="card"><p class="muted" style="margin:0;font-size:12px">Coverage</p><p style="font-family:var(--serif);font-size:17px;margin:4px 0 0">${m.coverage === 'universal' ? 'Universal' : 'New York'}</p></div>
+        <div class="card"><p class="muted" style="margin:0;font-size:12px">Billing</p><p style="font-family:var(--serif);font-size:17px;margin:4px 0 0" class="tnum">${money(m.billing)}/yr</p></div>
+      </div>
+      <div class="stack-sm">
+        <button class="btn btn-primary btn-block" onclick="APP.toast('Stripe billing portal (mock)')">${ic.card} Manage billing</button>
+        <button class="btn btn-outline btn-block" onclick="APP.go('landing')">Change plan</button>
+      </div>
+      <p class="faint" style="font-size:12px;text-align:center">Billing is managed securely through Stripe. Plan changes follow your annual term.</p>
+    </div></main>${tabbar()}`;
+  }
+
+  // ---- New Request (live estimate) ----
+  function screenNew() {
+    const preselect = state.route.service || SERVICES[0].slug;
+    state.form = { serviceSlug: preselect, city: 'NYC', date: '', party: 2, minSpend: '', notes: '', type: 'subscription' };
+    const s = svc(preselect);
+    return `${appbar()}<main class="fade"><div class="pad stack">
+      <div><button class="back" onclick="APP.go('home')">${ic.back} Home</button>
+      <p class="eyebrow" style="margin-top:14px">New request</p><h1 class="display">Tell us what you’d like.</h1>
+      <p class="muted" style="margin-top:8px;font-size:14px">One line is enough — a real person takes it from here.</p></div>
+
+      <div class="stack-sm">
+        <div><label class="lab">What do you need?</label>
+          <select class="field" id="f-service" onchange="APP.onServiceChange()">${SERVICES.map((x) => `<option value="${x.slug}" ${x.slug === preselect ? 'selected' : ''}>${x.name}</option>`).join('')}</select>
+          <p class="hint" id="f-blurb">${s.blurb}</p></div>
+        <div class="grid2">
+          <div><label class="lab">City</label><select class="field" id="f-city" onchange="APP.reEst()">${CITIES.map((c) => `<option value="${c}" ${c === 'NYC' ? 'selected' : ''}>${pcity(c)}</option>`).join('')}</select></div>
+          <div><label class="lab">When</label><input class="field" id="f-date" type="date" oninput="APP.reEst()"></div>
+        </div>
+        <div class="grid2">
+          <div><label class="lab">Party size</label><input class="field" id="f-party" type="number" min="1" value="2" oninput="APP.reEst()"></div>
+          <div id="f-minspend-wrap" style="${s.path === 'nightlife' ? '' : 'display:none'}"><label class="lab">Venue minimum ($)</label><input class="field" id="f-minspend" type="number" min="0" placeholder="e.g. 5000" oninput="APP.reEst()"></div>
+        </div>
+        <div><label class="lab">Your brief</label><textarea class="field" id="f-notes" placeholder="Tell us what would make this perfect — the occasion, preferences, anything to know."></textarea></div>
+        <div><label class="lab">How to handle this</label><div class="grid2" id="f-type"></div><div id="f-cover"></div></div>
+      </div>
+
+      <div id="f-estimate"></div>
+      <div id="f-error"></div>
+      <button class="btn btn-primary btn-block" id="f-submit" onclick="APP.submitNew()">Send request ${ic.arrow}</button>
+    </div></main>${tabbar()}`;
+  }
+  function readNewForm() {
+    const slug = document.getElementById('f-service').value;
+    const s = svc(slug);
+    const city = document.getElementById('f-city').value;
+    const date = document.getElementById('f-date').value;
+    const party = Math.max(1, +document.getElementById('f-party').value || 1);
+    const msEl = document.getElementById('f-minspend');
+    const minSpend = s.path === 'nightlife' && msEl && msEl.value ? Math.round(+msEl.value * 100) : null;
+    return { slug, s, city, date, party, minSpend, notes: document.getElementById('f-notes').value };
+  }
+  function renderTypeAndEstimate() {
+    const f = readNewForm();
+    const m = state.data.membership;
+    const coverageBlocks = m.coverage === 'nyc' && f.city !== 'NYC';
+    const canSub = remaining() > 0 && !coverageBlocks;
+    if (state.form.type === 'subscription' && !canSub) state.form.type = 'adhoc';
+    const type = canSub ? state.form.type : 'adhoc';
+
+    document.getElementById('f-type').innerHTML = `
+      <button class="card" style="text-align:left;cursor:pointer;border-color:${type === 'subscription' ? 'rgba(198,161,91,0.5)' : 'var(--border)'};background:${type === 'subscription' ? 'rgba(198,161,91,0.1)' : 'transparent'};${!canSub ? 'opacity:.4' : ''}" ${!canSub ? 'disabled' : ''} onclick="APP.setType('subscription')">
+        <span style="display:block;font-size:14px">Use my membership</span><span class="muted" style="font-size:12px">${remaining()} of ${m.cap} left</span></button>
+      <button class="card" style="text-align:left;cursor:pointer;border-color:${type === 'adhoc' ? 'rgba(198,161,91,0.5)' : 'var(--border)'};background:${type === 'adhoc' ? 'rgba(198,161,91,0.1)' : 'transparent'}" onclick="APP.setType('adhoc')">
+        <span style="display:block;font-size:14px">Pay ad-hoc</span><span class="muted" style="font-size:12px">A one-off fee</span></button>`;
+    document.getElementById('f-cover').innerHTML = coverageBlocks ? `<p class="hint" style="color:var(--accent)">Your ${m.plan} covers New York only. Upgrade to Universal, or make this one ad-hoc.</p>` : '';
+
+    const est = estimateRange({ category: f.s.category, partySize: f.party, experienceDate: f.date ? new Date(f.date + 'T00:00:00') : null, minSpend: f.minSpend, path: f.s.path });
+    const itinerary = f.s.path === 'itinerary';
+    const box = document.getElementById('f-estimate');
+    if (type === 'adhoc') {
+      box.innerHTML = `<div class="accentcard"><p class="eyebrow" style="margin:0 0 10px">${itinerary ? 'Itinerary deposit' : 'Estimated concierge fee'}</p>
+        <div style="font-family:var(--serif);font-size:30px" class="tnum">${itinerary ? money(est.low) : moneyRange(est.low, est.high)}</div>
+        <p class="muted" style="font-size:12px;margin:4px 0 12px">${itinerary ? 'Credited toward your booking when you book through us.' : 'Final fee confirmed by your concierge before any charge.'}</p>
+        <div class="noteinfo">This is <span style="color:var(--fg)">our concierge fee only</span>. The cost of the experience itself — the restaurant, the table, the villa — is paid directly to the vendor and is never included here.</div></div>`;
+    } else {
+      box.innerHTML = `<div class="accentcard"><p class="eyebrow" style="margin:0 0 10px">Included in membership</p>
+        <div style="font-family:var(--serif);font-size:30px">No fee</div>
+        <p class="muted" style="font-size:12px;margin:4px 0 12px">This request draws from your membership. ${remaining()} of ${state.data.membership.cap} remaining.</p>
+        <div class="noteinfo">Your concierge fee is covered. You still pay the vendor directly for the experience itself.</div></div>`;
+    }
+  }
+  function onServiceChange() {
+    const f = readNewForm();
+    document.getElementById('f-blurb').innerHTML = f.s.blurb;
+    document.getElementById('f-minspend-wrap').style.display = f.s.path === 'nightlife' ? '' : 'none';
+    renderTypeAndEstimate();
+  }
+  function submitNew() {
+    const f = readNewForm();
+    const m = state.data.membership;
+    const coverageBlocks = m.coverage === 'nyc' && f.city !== 'NYC';
+    const canSub = remaining() > 0 && !coverageBlocks;
+    const type = canSub ? state.form.type : 'adhoc';
+    if (type === 'subscription' && remaining() <= 0) { document.getElementById('f-error').innerHTML = '<div class="banner" style="border-color:rgba(181,96,95,.4);background:rgba(181,96,95,.1);color:var(--danger)">You’ve used all 6 requests this period. Try ad-hoc.</div>'; return; }
+    const now = new Date();
+    const req = {
+      id: 'req-' + uid(), category: f.s.category, city: f.city, serviceSlug: f.slug, serviceType: f.s.name,
+      requestType: type, partySize: f.party, experienceDate: f.date ? new Date(f.date + 'T00:00:00') : null, difficulty: null, minSpend: f.minSpend,
+      status: 'submitted', notes: f.notes, internalNotes: '', depositPaid: false, balancePaid: false, createdAt: now,
+      statusHistory: [{ status: 'submitted', at: now }], quote: null,
+      messages: [{ sender: 'staff', author: 'eKo', body: 'We’ve received your request and a member of the team is on it. You’ll have a first response shortly.', at: now }],
+    };
+    state.data.requests.unshift(req);
+    if (type === 'subscription') m.used += 1;
+    toast('Request sent');
+    go('request', { id: req.id });
+  }
+
+  // ---- Request detail (member) ----
+  function timeline(r) {
+    const steps = [['submitted', 'Request received'], ['quoted', 'Quote ready'], ['deposit_paid', 'Deposit paid'], ['in_progress', 'Arranging'], ['confirmed', 'Confirmed'], ['completed', 'Completed']];
+    const doneAt = {}; r.statusHistory.forEach((e) => doneAt[e.status] = e.at);
+    const curIdx = steps.findIndex((s) => s[0] === r.status);
+    return `<ul class="tl">${steps.map((s, i) => {
+      const done = doneAt[s[0]] || (curIdx > -1 && i < curIdx);
+      const cur = s[0] === r.status;
+      return `<li class="${done ? 'done' : ''}"><span class="node ${done ? 'done' : cur ? 'cur' : ''}">${done ? ic.check : '<span style="width:6px;height:6px;border-radius:9px;background:currentColor;display:block"></span>'}</span><div><div style="font-size:14px;color:${done || cur ? 'var(--fg)' : 'var(--faint)'}">${s[1]}</div>${doneAt[s[0]] ? `<div class="faint" style="font-size:11px">${ftime(doneAt[s[0]])}</div>` : ''}</div></li>`;
+    }).join('')}</ul>`;
+  }
+  function quotePanel(r) {
+    const q = r.quote;
+    const itinerary = q.balanceDue === 0 && q.depositAmount === q.conciergeFee;
+    const accepted = q.status === 'accepted';
+    let actions = '';
+    if (!accepted) actions = `<button class="btn btn-primary btn-block" onclick="APP.acceptQuote('${r.id}')">Accept quote</button>`;
+    else if (!r.depositPaid) actions = `<button class="btn btn-primary btn-block" onclick="APP.pay('${r.id}','deposit')">Pay deposit · ${money(q.depositAmount)}</button>`;
+    else if (!itinerary && !r.balancePaid) actions = `<button class="btn btn-secondary btn-block" onclick="APP.pay('${r.id}','balance')">Pay balance · ${money(q.balanceDue)}</button>`;
+    else actions = `<p style="text-align:center;color:var(--success);font-size:14px;margin:0">Payment complete — thank you.</p>`;
+    return `<div class="accentcard">
+      <div class="row"><h3 style="font-size:16px">Your quote</h3><span class="faint" style="font-size:11px">${q.status === 'sent' ? 'Expires ' + fdate(q.expiresAt) : 'Accepted'}</span></div>
+      <div style="margin-top:12px">
+        <div class="row" style="padding:7px 0;font-size:14px;border-bottom:1px solid var(--border)"><span class="muted">Concierge fee</span><span class="tnum">${money(q.conciergeFee)}</span></div>
+        <div class="row" style="padding:7px 0;font-size:14px;border-bottom:1px solid var(--border)"><span class="muted">${itinerary ? 'Deposit (credited)' : 'Deposit to begin'}</span><span class="tnum">${money(q.depositAmount)}</span></div>
+        ${!itinerary ? `<div class="row" style="padding:7px 0;font-size:14px"><span class="muted">Balance after booking</span><span class="tnum">${money(q.balanceDue)}</span></div>` : ''}
+      </div>
+      ${q.creditPolicy ? `<div class="noteinfo" style="margin-top:12px">${q.creditPolicy}</div>` : ''}
+      <p class="faint" style="font-size:12px;margin:12px 0">This concierge fee is separate from the cost of the experience, which you’ll pay the vendor directly.</p>
+      ${actions}</div>`;
+  }
+  function screenRequest() {
+    const r = state.data.requests.find((x) => x.id === state.route.id);
+    if (!r) { go('home'); return ''; }
+    return `${appbar()}<main class="fade"><div class="pad stack">
+      <div><button class="back" onclick="APP.go('home')">${ic.back} All requests</button>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><span class="pill ${r.status}">${tcase(r.status)}</span><span class="faint" style="font-size:11px">#${r.id.replace('req-', '')}</span></div>
+        <h1 class="display" style="margin-top:10px">${r.serviceType}</h1>
+        <div style="margin-top:10px">${metaRow(r)}</div></div>
+      ${r.quote && r.status !== 'submitted' ? quotePanel(r) : ''}
+      ${r.notes ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Your brief</h3><p class="muted" style="margin:0;font-size:14px">${esc(r.notes)}</p></div>` : ''}
+      <div class="card"><h3 style="font-size:15px;margin-bottom:14px">Progress</h3>${timeline(r)}</div>
+      <div class="card"><h3 style="font-size:15px;margin-bottom:14px">Conversation</h3>
+        <div class="thread" id="thread">${r.messages.map(msgHtml).join('') || '<p class="faint" style="text-align:center;font-size:13px">No messages yet.</p>'}</div>
+        <div style="display:flex;gap:8px;align-items:flex-end;margin-top:14px;border-top:1px solid var(--border);padding-top:14px">
+          <textarea class="field" id="msg-in" placeholder="Message your concierge…" style="min-height:44px"></textarea>
+          <button class="btn btn-primary" style="padding:12px 14px" onclick="APP.sendMsg('${r.id}')">${ic.send}</button>
+        </div></div>
+    </div></main>${tabbar()}`;
+  }
+  function msgHtml(m) {
+    const me = m.sender === 'client';
+    return `<div class="msg ${me ? 'me' : 'them'}">${!me ? `<p class="who">${esc(m.author)}</p>` : ''}${esc(m.body)}<div class="stamp">${ftime(m.at)}</div></div>`;
+  }
+
+  // ============================================================= screens: STAFF
+  function screenStaff() {
+    const rs = state.data.requests;
+    const open = rs.filter((r) => ACTIVE.includes(r.status));
+    const needQuote = open.filter((r) => r.status === 'submitted').length;
+    return `${appbar()}<main class="fade"><div class="pad stack">
+      <div class="row" style="align-items:flex-end">
+        <div><p class="eyebrow">Queue</p><h1 class="display" style="font-size:26px">Incoming requests</h1></div>
+        <div style="display:flex;gap:18px;text-align:center"><div><div style="font-family:var(--serif);font-size:22px">${open.length}</div><div class="faint" style="font-size:11px">open</div></div><div><div style="font-family:var(--serif);font-size:22px;color:var(--accent)">${needQuote}</div><div class="faint" style="font-size:11px">need quote</div></div></div>
+      </div>
+      <div class="stack-sm">${rs.map((r) => `<div class="card tap" onclick="APP.go('staffRequest','${r.id}')">
+        <div class="row" style="align-items:flex-start"><div>
+          <div style="display:flex;align-items:center;gap:8px"><span class="pill ${r.status}">${tcase(r.status)}</span><span class="faint" style="font-size:11px">#${r.id.replace('req-', '')}</span></div>
+          <h3 style="font-size:16px;margin:9px 0 6px">${r.serviceType}</h3>
+          <div class="muted" style="font-size:13px">${state.data.profile.name} · ${pcity(r.city)} · ${fdate(r.experienceDate)}</div>
+        </div><div style="text-align:right"><div class="tnum">${r.quote ? money(r.quote.conciergeFee) : '—'}</div><div class="faint" style="font-size:11px;margin-top:4px">${r.assignedStaffId || 'Julien'}</div></div></div>
+      </div>`).join('')}</div>
+    </div></main>`;
+  }
+  function screenStaffRequest() {
+    const r = state.data.requests.find((x) => x.id === state.route.id);
+    if (!r) { go('staff'); return ''; }
+    const s = svc(r.serviceSlug);
+    state.form = { difficulty: 'standard', minSpend: r.minSpend ? String(r.minSpend / 100) : '', override: '', path: s ? s.path : 'fixed', category: r.category, party: r.partySize, date: r.experienceDate, id: r.id };
+    const idx = FLOW.indexOf(r.status);
+    const next = idx > -1 && idx < FLOW.length - 1 ? FLOW[idx + 1] : null;
+    return `${appbar()}<main class="fade"><div class="pad stack">
+      <div><button class="back" onclick="APP.go('staff')">${ic.back} Queue</button>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><span class="pill ${r.status}">${tcase(r.status)}</span><span class="faint" style="font-size:11px">#${r.id.replace('req-', '')} · ${r.requestType}</span></div>
+        <h1 class="display" style="font-size:24px;margin-top:10px">${r.serviceType}</h1>
+        <p class="muted" style="font-size:13px;margin-top:8px">${state.data.profile.name} · ${pcity(r.city)} · ${fdate(r.experienceDate)} · Party of ${r.partySize}</p></div>
+
+      <div class="card"><h3 style="font-size:15px;margin-bottom:8px">Client brief</h3><p class="muted" style="margin:0;font-size:14px">${esc(r.notes) || '—'}</p></div>
+
+      <div class="card"><h3 style="font-size:15px;margin-bottom:14px">${r.quote ? 'Revise quote' : 'Generate quote'}</h3>
+        <div class="stack-sm">
+          <div class="grid2">
+            <div><label class="lab">Difficulty</label><select class="field" id="q-diff" onchange="APP.reQuote()">${DIFFS.map((d) => `<option value="${d}">${tcase(d)}</option>`).join('')}</select></div>
+            ${s && s.path === 'nightlife' ? `<div><label class="lab">Venue minimum ($)</label><input class="field" id="q-min" type="number" min="0" value="${r.minSpend ? r.minSpend / 100 : ''}" oninput="APP.reQuote()"></div>` : ''}
+          </div>
+          <div id="q-preview"></div>
+          <div class="grid2">
+            <div><label class="lab">Override fee ($)</label><input class="field" id="q-over" type="number" min="0" placeholder="optional" oninput="APP.reQuote()"></div>
+            <div><label class="lab">Valid (days)</label><input class="field" id="q-exp" type="number" min="1" max="30" value="3"></div>
+          </div>
+          <button class="btn btn-primary btn-block" id="q-send" onclick="APP.sendQuote('${r.id}')">Send quote</button>
+        </div></div>
+
+      <div class="card"><h3 style="font-size:15px;margin-bottom:12px">Status</h3>
+        ${next ? `<button class="btn btn-primary btn-block" style="margin-bottom:10px" onclick="APP.advance('${r.id}','${next}')">Advance → ${tcase(next)}</button>` : ''}
+        <select class="field" onchange="APP.advance('${r.id}', this.value)">${FLOW.concat(['cancelled']).map((st) => `<option value="${st}" ${st === r.status ? 'selected' : ''}>${tcase(st)}</option>`).join('')}</select>
+      </div>
+
+      <div class="card"><h3 style="font-size:15px;margin-bottom:10px">Internal notes</h3>
+        <textarea class="field" id="int-note" style="background:rgba(198,161,91,0.04)">${esc(r.internalNotes)}</textarea>
+        <button class="btn btn-secondary" style="margin-top:10px" onclick="APP.saveNote('${r.id}')">Save note</button></div>
+
+      <div class="card"><h3 style="font-size:15px;margin-bottom:14px">Client thread</h3>
+        <div class="thread">${r.messages.map((m) => `<div class="msg ${m.sender === 'staff' ? 'me' : 'them'}"><p class="who" style="color:var(--faint)">${esc(m.author)} · ${m.sender}</p>${esc(m.body)}<div class="stamp">${ftime(m.at)}</div></div>`).join('') || '<p class="faint" style="text-align:center;font-size:13px">No messages.</p>'}</div>
+        <div style="display:flex;gap:8px;align-items:flex-end;margin-top:14px;border-top:1px solid var(--border);padding-top:14px">
+          <textarea class="field" id="staff-msg" placeholder="Reply to the client…" style="min-height:44px"></textarea>
+          <button class="btn btn-primary" style="padding:12px 14px" onclick="APP.staffReply('${r.id}')">${ic.send}</button></div></div>
+    </div></main>`;
+  }
+  function reQuote() {
+    const f = state.form;
+    const diff = document.getElementById('q-diff').value;
+    const minEl = document.getElementById('q-min');
+    const minSpend = minEl && minEl.value ? Math.round(+minEl.value * 100) : (f.path === 'nightlife' ? null : null);
+    const priced = computePrice({ category: f.category, partySize: f.party, experienceDate: f.date ? new Date(f.date) : null, difficulty: diff, minSpend: minSpend, path: f.path });
+    const overEl = document.getElementById('q-over');
+    const over = overEl && overEl.value ? Math.round(+overEl.value * 100) : null;
+    const fee = over != null ? over : priced.concierge_fee;
+    document.getElementById('q-preview').innerHTML = `<div class="card" style="background:var(--surface2)">
+      <p class="faint" style="text-transform:uppercase;letter-spacing:.15em;font-size:10px;margin:0 0 10px">Pricing engine</p>
+      <div class="row" style="font-size:14px;padding:3px 0"><span class="muted">Computed fee</span><span class="tnum">${money(priced.concierge_fee)}</span></div>
+      <div class="row" style="font-size:14px;padding:3px 0"><span class="muted">Deposit</span><span class="tnum">${money(priced.deposit_amount)}</span></div>
+      <div class="row" style="font-size:14px;padding:3px 0"><span class="muted">Balance</span><span class="tnum">${money(priced.balance_due)}</span></div>
+      <p class="faint" style="font-size:10px;margin:8px 0 0">rule ${priced.ruleVersion} · ${priced.branch}${over != null ? ' · override ' + money(over) : ''}</p></div>`;
+    document.getElementById('q-send').innerHTML = 'Send quote · ' + money(fee);
+    state.form._priced = priced; state.form._fee = fee;
+  }
+  function sendQuote(id) {
+    const r = state.data.requests.find((x) => x.id === id);
+    reQuote();
+    const p = state.form._priced, fee = state.form._fee;
+    const itinerary = p.branch === 'itinerary_deposit';
+    const dep = itinerary ? fee : Math.round(fee * 0.5);
+    r.difficulty = document.getElementById('q-diff').value;
+    r.quote = { conciergeFee: fee, depositAmount: dep, balanceDue: fee - dep, status: 'sent', expiresAt: new Date(Date.now() + (+document.getElementById('q-exp').value || 3) * 86400000), branch: p.branch, creditPolicy: p.credit_policy };
+    if (r.status === 'submitted') { r.status = 'quoted'; r.statusHistory.push({ status: 'quoted', at: new Date() }); }
+    r.messages.push({ sender: 'staff', author: 'eKo', body: 'Your concierge fee quote is ready to review. Remember: this fee is separate from the cost of the experience, which you pay the vendor directly.', at: new Date() });
+    toast('Quote sent to client');
+    mount();
+  }
+  function advance(id, status) {
+    const r = state.data.requests.find((x) => x.id === id);
+    if (r.status !== status) { r.status = status; r.statusHistory.push({ status, at: new Date() }); }
+    if (status === 'deposit_paid') r.depositPaid = true;
+    toast('Status → ' + tcase(status));
+    mount();
+  }
+  function saveNote(id) { const r = state.data.requests.find((x) => x.id === id); r.internalNotes = document.getElementById('int-note').value; toast('Note saved'); }
+  function staffReply(id) {
+    const el = document.getElementById('staff-msg'); const t = el.value.trim(); if (!t) return;
+    const r = state.data.requests.find((x) => x.id === id);
+    r.messages.push({ sender: 'staff', author: 'Julien Moreau', body: t, at: new Date() });
+    mount();
+  }
+
+  // ============================================================= mutations (member)
+  function acceptQuote(id) { const r = state.data.requests.find((x) => x.id === id); r.quote.status = 'accepted'; toast('Quote accepted'); mount(); }
+  function pay(id, kind) {
+    const r = state.data.requests.find((x) => x.id === id);
+    if (kind === 'deposit') { r.depositPaid = true; r.quote.status = 'accepted'; if (r.status === 'quoted') { r.status = 'deposit_paid'; r.statusHistory.push({ status: 'deposit_paid', at: new Date() }); } r.messages.push({ sender: 'staff', author: 'eKo', body: 'Thank you — your deposit is in and we’re starting work now.', at: new Date() }); toast('Deposit paid'); }
+    else { r.balancePaid = true; toast('Balance paid'); }
+    mount();
+  }
+  function sendMsg(id) {
+    const el = document.getElementById('msg-in'); const t = el.value.trim(); if (!t) return;
+    const r = state.data.requests.find((x) => x.id === id);
+    r.messages.push({ sender: 'client', author: state.data.profile.name, body: t, at: new Date() });
+    mount();
+  }
+
+  // ============================================================= mount
+  function mount() {
+    let html;
+    if (state.perspective === 'staff') {
+      html = state.route.name === 'staffRequest' ? screenStaffRequest() : screenStaff();
+    } else {
+      switch (state.route.name) {
+        case 'landing': html = screenLanding(); break;
+        case 'home': html = screenHome(); break;
+        case 'services': html = screenServices(); break;
+        case 'membership': html = screenMembership(); break;
+        case 'new': html = screenNew(); break;
+        case 'request': html = screenRequest(); break;
+        default: html = screenHome();
+      }
+    }
+    document.getElementById('app').innerHTML = html;
+    if (state.route.name === 'new') renderTypeAndEstimate();
+    if (state.route.name === 'staffRequest') reQuote();
+  }
+
+  function setPersp(p) {
+    state.perspective = p;
+    state.route = { name: p === 'staff' ? 'staff' : 'home' };
+    mount();
+  }
+
+  window.APP = { go, setPersp, toast, onServiceChange, reEst: renderTypeAndEstimate, setType: (t) => { state.form.type = t; renderTypeAndEstimate(); }, submitNew, acceptQuote, pay, sendMsg, reQuote, sendQuote, advance, saveNote, staffReply };
+  mount();
+})();
+</script>
